@@ -1,0 +1,52 @@
+# 巡检点位配置文件
+# 功能点 5: 多点自动巡检 - 巡检点位定义
+#
+# 格式:
+#   name: 点位名称
+#   x, y: 地图坐标 (米)
+#   yaw: 航向角 (弧度)
+#   description: 描述
+#   wait_time: 到达后停留时间 (秒)
+
+waypoints:
+  - name: "A_起点"
+    x: 0.0
+    y: 0.0
+    yaw: 0.0
+    description: "出发点/充电站"
+    wait_time: 2.0
+
+  - name: "B_生产线A检查点"
+    x: -1.5
+    y: 4.0
+    yaw: 1.57
+    description: "生产线A区域巡检 - 检查设备运行状态"
+    wait_time: 3.0
+
+  - name: "C_生产线B检查点"
+    x: 3.5
+    y: 5.0
+    yaw: 1.57
+    description: "生产线B区域巡检 - 检查设备运行状态"
+    wait_time: 3.0
+
+  - name: "D_仓库区检查点"
+    x: 6.5
+    y: -1.5
+    yaw: 3.14
+    description: "仓库区安全巡检 - 检查消防通道"
+    wait_time: 3.0
+
+  - name: "E_质检台检查点"
+    x: 2.0
+    y: -2.0
+    yaw: -1.57
+    description: "质检台区域巡检 - 检查质检设备"
+    wait_time: 3.0
+
+  - name: "F_办公区检查点"
+    x: -2.0
+    y: -1.0
+    yaw: 3.14
+    description: "办公区安全巡检 - 检查门窗状态"
+    wait_time: 3.0

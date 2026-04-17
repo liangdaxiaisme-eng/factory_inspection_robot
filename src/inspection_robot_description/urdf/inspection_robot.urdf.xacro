@@ -1,0 +1,170 @@
+<?xml version="1.0"?>
+<robot name="inspection_robot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- 加载宏定义 -->
+  <xacro:include filename="$(find inspection_robot_description)/urdf/inspection_robot_macros.urdf.xacro"/>
+  <xacro:inspection_robot_params/>
+  <xacro:robot_colors/>
+
+  <!-- ==================== 全局参数 ==================== -->
+  <xacro:arg name="use_sim_time" default="true"/>
+
+  <!-- ==================== 基座 ==================== -->
+  <link name="base_link">
+    <visual>
+      <geometry>
+        <box size="${base_length} ${base_width} ${base_height}"/>
+      </geometry>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <material name="body_color"/>
+    </visual>
+    <collision>
+      <geometry>
+        <box size="${base_length} ${base_width} ${base_height}"/>
+      </geometry>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </collision>
+    <inertial>
+      <mass value="10.0"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="0.21" ixy="0" ixz="0" iyy="0.25" iyz="0" izz="0.36"/>
+    </inertial>
+  </link>
+
+  <!-- ==================== 差速驱动轮 ==================== -->
+  <xacro:differential_drive prefix="left"  wheel_y="${wheel_y}" wheel_radius="${wheel_radius}" wheel_length="${wheel_length}"/>
+  <xacro:differential_drive prefix="right" wheel_y="${-wheel_y}" wheel_radius="${wheel_radius}" wheel_length="${wheel_length}"/>
+
+  <!-- ==================== 万向支撑轮 ==================== -->
+  <xacro:caster_wheel prefix="front" xyz="0.18 0 -${caster_radius}+0.01"/>
+  <xacro:caster_wheel prefix="rear"  xyz="-0.18 0 -${caster_radius}+0.01"/>
+
+  <!-- ==================== 激光雷达塔 ==================== -->
+  <joint name="tower_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="tower_link"/>
+    <origin xyz="0 0 ${base_height/2}" rpy="0 0 0"/>
+  </joint>
+  <link name="tower_link">
+    <visual>
+      <geometry>
+        <cylinder radius="0.04" height="0.15"/>
+      </geometry>
+      <origin xyz="0 0 0.075"/>
+      <material name="tower_color"/>
+    </visual>
+    <collision>
+      <geometry>
+        <cylinder radius="0.04" height="0.15"/>
+      </geometry>
+      <origin xyz="0 0 0.075"/>
+    </collision>
+    <inertial>
+      <mass value="0.5"/>
+      <origin xyz="0 0 0.075"/>
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001"/>
+    </inertial>
+  </link>
+
+  <!-- ==================== 激光雷达 ==================== -->
+  <joint name="lidar_joint" type="fixed">
+    <parent link="tower_link"/>
+    <child link="lidar_link"/>
+    <origin xyz="0 0 ${lidar_height - base_height/2}" rpy="0 0 0"/>
+  </joint>
+  <link name="lidar_link">
+    <visual>
+      <geometry>
+        <cylinder radius="0.05" height="0.04"/>
+      </geometry>
+      <material name="lidar_color"/>
+    </visual>
+    <collision>
+      <geometry>
+        <cylinder radius="0.05" height="0.04"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="0.1"/>
+      <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.00001" iyz="0" izz="0.00001"/>
+    </inertial>
+  </joint>
+
+  <!-- ==================== 相机 ==================== -->
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+    <origin xyz="0.22 0 ${camera_height}" rpy="0 0 0"/>
+  </joint>
+  <link name="camera_link">
+    <visual>
+      <geometry>
+        <box size="0.04 0.08 0.04"/>
+      </geometry>
+      <material name="lidar_color"/>
+    </visual>
+    <inertial>
+      <mass value="0.05"/>
+      <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.00001" iyz="0" izz="0.00001"/>
+    </inertial>
+  </joint>
+
+  <!-- ==================== 里程计 TF (由仿真节点发布) ==================== -->
+  <!-- odom -> base_link 由 diff_drive 仿真节点通过 odometry 发布 -->
+
+  <!-- ==================== Gazebo 配置 ==================== -->
+  <gazebo reference="base_link">
+    <material>Gazebo/Blue</material>
+    <mu1>0.8</mu1>
+    <mu2>0.8</mu2>
+  </gazebo>
+  <gazebo reference="left_left_wheel_link">
+    <material>Gazebo/DarkGrey</material>
+  </gazebo>
+  <gazebo reference="left_right_wheel_link">
+    <material>Gazebo/DarkGrey</material>
+  </gazebo>
+  <gazebo reference="lidar_link">
+    <material>Gazebo/Red</material>
+  </gazebo>
+
+  <!-- Gazebo 差速驱动插件 -->
+  <gazebo>
+    <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(find inspection_robot_description)/config/ros2_control.yaml</parameters>
+    </plugin>
+  </gazebo>
+
+  <!-- Gazebo 激光雷达插件 -->
+  <gazebo reference="lidar_link">
+    <sensor name="lidar" type="ray">
+      <always_on>true</always_on>
+      <visualize>true</visualize>
+      <update_rate>10</update_rate>
+      <ray>
+        <scan>
+          <horizontal>
+            <samples>360</samples>
+            <resolution>1</resolution>
+            <min_angle>-3.14159</min_angle>
+            <max_angle>3.14159</max_angle>
+          </horizontal>
+        </scan>
+        <range>
+          <min>0.12</min>
+          <max>12.0</max>
+          <resolution>0.01</resolution>
+        </range>
+        <noise>
+          <type>gaussian</type>
+          <mean>0.0</mean>
+          <stddev>0.02</stddev>
+        </noise>
+      </ray>
+      <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+        <render_engine>ogre2</render_engine>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+</robot>
